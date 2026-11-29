@@ -56,4 +56,4 @@ elif st.session_state.pagina == "registro": #Cuando se oprime este boton se va a
 
     if st.button("Volver"):
         st.session_state.pagina = "inicio"
-        st.rerun()
+        st.rerun() 

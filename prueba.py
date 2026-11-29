@@ -19,7 +19,6 @@ if "usuario_actual" not in st.session_state:
 codigo = ["234", "456", "675"]
 ARCHIVO_USUARIOS = "usuarios.xlsx"
 
-
 # --- FUNCIONES DE USUARIOS (OPENPYXL) ---
 def inicializar_usuarios():
   if not os.path.exists(ARCHIVO_USUARIOS):
@@ -56,64 +55,78 @@ def existe_usuario(usuario):
       return True
   return False
 
+def obtener_datos_usuario(usuario):
+  inicializar_usuarios()
+
+  libro = openpyxl.load_workbook(ARCHIVO_USUARIOS)
+  hoja = libro.active
+  for fila in hoja.iter_rows(min_row=2, values_only=True):
+
+      if str(fila[2]) == usuario:
+          return {
+                "Nombre": fila[0],
+                "Cargo": fila[1],
+                "Usuario": fila[2]
+            }
+  return None
 
 # ==========================================
 # VISTA 1: INICIO DE SESIÓN
 # ==========================================
 if st.session_state.pagina == "inicio":
-  st.title("Dengue Colombia")
-  st.write("Sistema de vigilancia epidemiológica en Colombia")
+  col1, col2, col3 = st.columns([1, 2, 1])
 
-  usuario = st.text_input("Usuario")
-  contraseña = st.text_input("Contraseña", type="password")
+  with col2:
+      st.markdown(
+            "<h1 style='text-align: center;'>Dengue Colombia</h1>", unsafe_allow_html=True)
 
-  if st.button("Iniciar sesión"):
-    if verificar_usuario(usuario, contraseña):
-      st.session_state.pagina = "principal"
-      st.session_state.usuario_actual = usuario
-      st.rerun()
-    else:
-      st.error("Usuario o contraseña incorrectos")
+      st.markdown(
+            "<p style='text-align: center;'>Sistema de vigilancia epidemiológica en Colombia</p>", unsafe_allow_html=True )
+      st.write("")
+      st.subheader("Iniciar sesión")
+      usuario = st.text_input("Usuario")
+      contraseña = st.text_input("Contraseña", type="password")
 
-  if st.button("Registrarse"):
-    st.session_state.pagina = "registro"
-    st.rerun()
-
+      if st.button("Iniciar sesión"):
+          if verificar_usuario(usuario, contraseña):
+              st.session_state.pagina = "principal"
+              st.session_state.usuario_actual = usuario
+              st.rerun()
+          else:
+                st.error("Usuario o contraseña incorrectos")
+      if st.button("Registrarse"):
+            st.session_state.pagina = "registro"
+            st.rerun()
 
 # ==========================================
 # VISTA 2: REGISTRO DE USUARIOS
 # ==========================================
 elif st.session_state.pagina == "registro":
-  st.title("Crear una cuenta")
+  col1, col2, col3 = st.columns([1, 2, 1]) #Crea columnas para centrar 
 
-  nombre = st.text_input("Nombre completo")
-  puesto = st.text_input("Cargo")
-  codigo_del_hospital = st.text_input("Código del hospital")
-  nuevo_usuario = st.text_input("Nombre de usuario")
-  contraseña = st.text_input("Crear contraseña", type="password")
+  with col2:
+      st.markdown( "<h1 style='text-align: center;'>Crear una cuenta</h1>", unsafe_allow_html=True)
+      nombre = st.text_input("Nombre completo")
+      puesto = st.text_input("Cargo")
+      codigo_del_hospital = st.text_input("Código del hospital")
+      nuevo_usuario = st.text_input("Nombre de usuario")
+      contraseña = st.text_input("Crear contraseña", type="password")
 
-  if st.button("Crear cuenta"):
-    if codigo_del_hospital in codigo:
-      if (
-          nombre != ""
-          and puesto != ""
-          and nuevo_usuario != ""
-          and contraseña != ""
-      ):
-        if existe_usuario(nuevo_usuario):
-          st.error("Este usuario ya existe")
-        else:
-          guardar_usuario(nombre, puesto, nuevo_usuario, contraseña)
-          st.success("Cuenta creada correctamente")
-      else:
-        st.error("Completa todos los campos")
-    else:
-      st.error("Código del hospital incorrecto")
-
-  if st.button("Volver"):
-    st.session_state.pagina = "inicio"
-    st.rerun()
-
+      if st.button("Crear cuenta", use_container_width=True):
+          if codigo_del_hospital in codigo:
+              if ( nombre != "" and puesto != "" and nuevo_usuario != "" and contraseña != "" ):
+                  if existe_usuario(nuevo_usuario):
+                        st.error("Este usuario ya existe")
+                  else:
+                        guardar_usuario(nombre, puesto, nuevo_usuario, contraseña )
+                        st.success("Cuenta creada correctamente")
+              else:
+                    st.error("Completa todos los campos")
+          else:
+                st.error("Código del hospital incorrecto")
+      if st.button("Volver"):
+            st.session_state.pagina = "inicio"
+            st.rerun()
 
 # ==========================================
 # VISTA 3: SISTEMA PRINCIPAL DEL HOSPITAL
@@ -148,7 +161,7 @@ elif st.session_state.pagina == "principal":
   )
 
   # --- CONFIGURACIÓN DEL ARCHIVO Y LISTAS ---
-  ARCHIVO_EXCEL = "BdatosD.xlsx"
+  ARCHIVO_EXCEL = "base_datos_pacientes.xlsx"
 
   COLUMNAS_EXACTAS = [
       "Registro",
@@ -160,21 +173,12 @@ elif st.session_state.pagina == "principal":
       "Síntomas",
       "EPS",
   ]
-
-  LISTA_TIPOS_DOC = [
-      "Cédula de Ciudadanía (CC)",
-      "Tarjeta de Identidad (TI)",
-      "Registro Civil (RC)",
-      "Cédula de Extranjería (CE)",
-      "Permiso por Protección Temporal (PPT)",
-      "Pasaporte",
-  ]
-
+  LISTA_TIPOS_DOC = ["CC", "TI", "RC", "PA", "CE", "PPT"]
   LISTA_GENEROS = ["Masculino", "Femenino", "Otro"]
 
   LISTA_EPS_COLOMBIA = [
       "No tengo",
-      "Sura EPS",
+      "Sura",
       "Nueva EPS",
       "Sanitas",
       "Salud Total",
@@ -242,17 +246,27 @@ elif st.session_state.pagina == "principal":
     df = None
     if os.path.exists(ARCHIVO_EXCEL):
       try:
-        df = pd.read_excel(
-            ARCHIVO_EXCEL,
-            dtype={
-                "Nombre": str,
-                "Tipo de Documento": str,
-                "Documento": str,
-                "Género": str,
-                "Síntomas": str,
-                "EPS": str,
-            },
-        )
+        df = pd.read_excel(ARCHIVO_EXCEL,
+           dtype={
+          "Nombre": str,
+          "Tipo de documento": str,
+          "Documento de identidad": str,
+          "Género": str,
+          "Síntomas": str,
+          "EPS": str,
+        },
+    )
+        df = df.rename(columns={
+            "Número de registro": "Registro",
+            "Tipo de documento": "Tipo de Documento",
+            "Documento de identidad": "Documento"
+    })
+        df["Registro"] = (
+            df["Registro"]
+            .astype(str)
+            .str.extract(r"(\d+)")[0]
+            .astype(int)
+    )
       except Exception:
         df = None
 
@@ -316,30 +330,50 @@ elif st.session_state.pagina == "principal":
       st.session_state.usuario_actual = ""
       st.rerun()
 
-  opciones_menu = [
-      "Consultar Registro",
-      "Modificar Registro",
-      "Nuevo Registro",
-      "Estadísticas",
-  ]
+  opciones_menu = ["Inicio", "Estadísticas", "Casos", "Nuevo reporte"]
   if "menu_actual" not in st.session_state:
-    st.session_state.menu_actual = "Consultar Registro"
+    st.session_state.menu_actual = "Inicio"
 
   def ir_a_nuevo_registro():
-    st.session_state.menu_actual = "Nuevo Registro"
+    st.session_state.accion_reporte = "Nuevo Registro"
 
-  opcion = st.selectbox(
-      "Selecciona la acción que deseas realizar:",
-      opciones_menu,
-      key="menu_actual",
-  )
+  opcion = st.sidebar.radio("Menú", opciones_menu, key="menu_actual")
+
+  # Dentro de "Nuevo reporte" se elige qué hacer (tus 3 bloques de antes)
+  accion = None
+  if opcion == "Nuevo reporte":
+    accion = st.selectbox( "Selecciona la acción que deseas realizar:",
+        ["Consultar Registro", "Modificar Registro", "Nuevo Registro"],
+        key="accion_reporte", )
 
   st.markdown("---")
+
+  if opcion == "Inicio":
+    st.subheader("Perfil del usuario")
+    datos = obtener_datos_usuario(st.session_state.usuario_actual)
+    if datos:
+      st.info(f"Nombre: {datos['Nombre']}")
+      st.info(f"Cargo: {datos['Cargo']}")
+      st.info(f"Usuario: {datos['Usuario']}")
+
+  elif opcion == "Casos":
+    st.subheader("Base de datos de pacientes con dengue")
+    col1, col2 = st.columns(2)
+    with col1:
+      filtro_nombre = st.text_input("Buscar por nombre")
+    with col2:
+      edad_min, edad_max = st.slider("Rango de edad", 0, 120, (0, 120))
+
+    filtrado = df[(df["Edad"] >= edad_min) & (df["Edad"] <= edad_max)]
+    if filtro_nombre:
+      filtrado = filtrado[ filtrado["Nombre"].str.contains(filtro_nombre, case=False, regex=False)]
+    st.write(f"{len(filtrado)} pacientes encontrados")
+    st.dataframe(filtrado, hide_index=True)
 
   # ==========================================
   # 1. CONSULTAR REGISTRO
   # ==========================================
-  if opcion == "Consultar Registro":
+  if accion == "Consultar Registro":
     st.subheader("Consulta por Número de Registro")
     max_reg = int(df["Registro"].max()) if not df.empty else 1
 
@@ -375,7 +409,7 @@ elif st.session_state.pagina == "principal":
   # ==========================================
   # 2. MODIFICAR REGISTRO
   # ==========================================
-  elif opcion == "Modificar Registro":
+  elif accion == "Modificar Registro":
     st.subheader("Modificar Datos de un Registro")
 
     num_editar = st.number_input(
@@ -473,10 +507,7 @@ elif st.session_state.pagina == "principal":
             df.at[indice_fila, "EPS"] = nueva_eps
 
             guardar_datos(df)
-            st.success(
-                f"Los datos del Registro #{num_editar} fueron actualizados"
-                " correctamente."
-            )
+            st.success( f"Los datos del Registro #{num_editar} fueron actualizados"" correctamente." )
     else:
       st.warning(
           f"El número {num_editar} aún no tiene ningún dato registrado en la"
@@ -488,7 +519,7 @@ elif st.session_state.pagina == "principal":
   # ==========================================
   # 3. NUEVO REGISTRO
   # ==========================================
-  elif opcion == "Nuevo Registro":
+  elif accion == "Nuevo Registro":
     siguiente_numero = int(df["Registro"].max()) + 1 if not df.empty else 1
     st.subheader(f"Agregar Nuevo Registro (Se asignará el #{siguiente_numero})")
 
@@ -544,6 +575,18 @@ elif st.session_state.pagina == "principal":
   # ==========================================
   elif opcion == "Estadísticas":
     st.subheader("Estadísticas de Pacientes")
+    paletas = {
+    "Tropical": ["#00BFA6", "#FF6B6B", "#FFC857"],
+    "Lavanda": ["#9B5DE5", "#F15BB5", "#00BBF9"],
+    "Naturaleza": ["#2D6A4F", "#52B788", "#F4A261"],
+    "Moderna": ["#4361EE", "#7209B7", "#F72585"]
+    }
+    nombre_paleta = st.selectbox( "Elige el estilo que gustas para las gráficas:", list(paletas.keys()))
+    colores = paletas[nombre_paleta]
+
+    color1 = colores[0]
+    color2 = colores[1]
+    color3 = colores[2]
 
     if df.empty:
       st.warning("No hay datos registrados para generar gráficas.")
@@ -564,18 +607,17 @@ elif st.session_state.pagina == "principal":
         ax1.bar(
             conteo_genero.index,
             conteo_genero.values,
-            color="#1D1F5C",
+            color=color1,
         )
         ax1.set_ylabel("Cantidad de pacientes")
         ax1.set_xlabel("Género")
         st.pyplot(fig1)
         
-
       # Gráfica 2: Edad
       with col2:
         st.write("Distribución por Edad")
         fig2, ax2 = plt.subplots()
-        ax2.hist(df["Edad"], bins=10, color="#12426B", edgecolor="black")
+        ax2.hist(df["Edad"], bins=10, color=color2, edgecolor="black")
         ax2.set_ylabel("Cantidad de pacientes")
         ax2.set_xlabel("Edad")
         st.pyplot(fig2)
@@ -584,7 +626,7 @@ elif st.session_state.pagina == "principal":
       st.write("Distribución por EPS")
       conteo_eps = df["EPS"].value_counts()
       fig3, ax3 = plt.subplots(figsize=(10, 4))
-      ax3.barh(conteo_eps.index, conteo_eps.values, color="#10B981")
+      ax3.barh(conteo_eps.index, conteo_eps.values, color=color3)
       ax3.set_xlabel("Cantidad de pacientes")
       ax3.set_ylabel("EPS")
       ax3.invert_yaxis()
