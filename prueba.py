@@ -5,7 +5,7 @@ import openpyxl
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Dengue Colombia", layout="wide")
+st.set_page_config(page_title="Radarmed", layout="wide") 
 
 if "pagina" not in st.session_state:
   st.session_state.pagina = "inicio"
@@ -74,14 +74,21 @@ def obtener_datos_usuario(usuario):
 # VISTA 1: INICIO DE SESIÓN
 # ==========================================
 if st.session_state.pagina == "inicio":
+  st.markdown("""
+        <style>
+        .stApp {
+            background-color: #172D46;
+        }
+        </style>
+    """, unsafe_allow_html=True)
+  
   col1, col2, col3 = st.columns([1, 2, 1])
 
   with col2:
-      st.markdown(
-            "<h1 style='text-align: center;'>Dengue Colombia</h1>", unsafe_allow_html=True)
-
-      st.markdown(
-            "<p style='text-align: center;'>Sistema de vigilancia epidemiológica en Colombia</p>", unsafe_allow_html=True )
+      _, centro, _ = st.columns([2, 1, 2])
+      centro.image("logo_dengue.png", use_container_width=True)
+      st.markdown("<h1 style='text-align: center;'>Radarmed</h1>", unsafe_allow_html=True)
+      st.markdown("<p style='text-align: center;'>Sistema de vigilancia epidemiológica en Colombia</p>", unsafe_allow_html=True )
       st.write("")
       st.subheader("Iniciar sesión")
       usuario = st.text_input("Usuario")
@@ -102,6 +109,13 @@ if st.session_state.pagina == "inicio":
 # VISTA 2: REGISTRO DE USUARIOS
 # ==========================================
 elif st.session_state.pagina == "registro":
+  st.markdown("""
+          <style>
+          .stApp {
+              background-color: #172D46;
+          }
+          </style>
+      """, unsafe_allow_html=True)
   col1, col2, col3 = st.columns([1, 2, 1]) #Crea columnas para centrar 
 
   with col2:
@@ -136,15 +150,15 @@ elif st.session_state.pagina == "principal":
       """
         <style>
         .stApp {
-            background-color: #000000;
-            color: #F8FAFC;
+            background-color: #F4F7FA;
+            color: #1E293B;
         }
         h1, h2, h3 {
-            color: #10B981 !important;
+            color: #4361EE !important;
         }
         .stButton>button, div[data-testid="stFormSubmitButton"]>button {
-            background-color: #10B981;
-            color: #0B192C;
+            background-color: #4361EE;
+            color: #FFFFFF;
             font-weight: bold;
             border-radius: 8px;
             border: none;
@@ -152,9 +166,24 @@ elif st.session_state.pagina == "principal":
             transition: 0.3s;
         }
         .stButton>button:hover, div[data-testid="stFormSubmitButton"]>button:hover {
-            background-color: #059669;
+            background-color: #3149C9;
             color: #FFFFFF;
         }
+        [data-testid="stSidebar"] {background-color: #172D46;}
+        [data-testid="stSidebar"] * { color: #F8FAFC !important;}
+        [data-testid="stSidebar"] label p {font-size: 1.3rem !important;}
+
+        [data-testid="stMain"] [data-testid="stWidgetLabel"] p,
+        [data-testid="stMain"] [data-testid="stMarkdownContainer"] p {
+            color: #1E293B !important;
+        }
+        [data-testid="stMain"] [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p {
+            color: inherit !important;
+        }
+        [data-testid="stMain"] .stButton button [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMain"] div[data-testid="stFormSubmitButton"] button [data-testid="stMarkdownContainer"] p {
+            color: #FFFFFF !important;
+            font-weight: bold !important;
         </style>
         """,
       unsafe_allow_html=True,
@@ -322,7 +351,7 @@ elif st.session_state.pagina == "principal":
   # Encabezado y botón para cerrar sesión
   col_titulo, col_salir = st.columns([6, 1])
   with col_titulo:
-    st.title("Sistema de Gestión y Consulta de Registros")
+    st.title("Bienvenido a Radarmed !")
     st.write(f"Usuario activo: {st.session_state.usuario_actual}")
   with col_salir:
     if st.button("Cerrar sesión"):
@@ -337,9 +366,11 @@ elif st.session_state.pagina == "principal":
   def ir_a_nuevo_registro():
     st.session_state.accion_reporte = "Nuevo Registro"
 
+  _, centro, _ = st.sidebar.columns([0.5, 2, 0.5])
+  centro.image("logo_dengue.png", use_container_width=True)
   opcion = st.sidebar.radio("Menú", opciones_menu, key="menu_actual")
 
-  # Dentro de "Nuevo reporte" se elige qué hacer (tus 3 bloques de antes)
+  # Dentro de "Nuevo reporte" se elige qué hacer (los 3 bloques de antes)
   accion = None
   if opcion == "Nuevo reporte":
     accion = st.selectbox( "Selecciona la acción que deseas realizar:",
@@ -362,7 +393,7 @@ elif st.session_state.pagina == "principal":
     with col1:
       filtro_nombre = st.text_input("Buscar por nombre")
     with col2:
-      edad_min, edad_max = st.slider("Rango de edad", 0, 120, (0, 120))
+      edad_min, edad_max = st.slider("Rango de edad", 0, 100, (0, 100))
 
     filtrado = df[(df["Edad"] >= edad_min) & (df["Edad"] <= edad_max)]
     if filtro_nombre:
